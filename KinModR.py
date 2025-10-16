@@ -227,6 +227,8 @@ def main(patient_dir=None):
         patient.update_sim_doses(sim_doses)
         patient.plot_tac(mode=3, save_plot=True)
         patient.plot_cnr(mode=3, save_plot=True)
+    else:
+        sim_doses = None
 
     if get_yes_no_input("\nSave CNR results to CSV file? (y/n): "):
         patient.save_cnr_data(sim_doses=sim_doses)

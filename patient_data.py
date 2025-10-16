@@ -339,18 +339,18 @@ class Patient:
         print(f"Parameters saved to {full_path}")
 
     def save_cnr_data(self, times=None, sim_doses=None):
-        from calculate_cnr import find_cnr_at_time
+        from calculate_cnr import find_cnr_at_time, check_agreement
         from AIF import gen_aif
         import csv
 
         cnr_times = [60, 90, 120, 180]
-        sim_doses = [37, 74, 185, 370]
         n_param_sets = len(self.params)
 
         cnr_dir = os.path.join(self.output_dir, "cnr")
         os.makedirs(cnr_dir, exist_ok=True)
 
-        if sim_doses is not None and len(sim_doses) > 0:
+        if sim_doses != None and len(sim_doses) > 0:
+            sim_doses = [37, 74, 185, 370]
             self.update_sim_doses(sim_doses)
             for dose in sim_doses:
                 cnr_data = find_cnr_at_time(patient=self, dose=dose, cnr_times=cnr_times)        
@@ -365,10 +365,12 @@ class Patient:
                     csvwriter.writerows(combined_data)
         
         else:
-            cnr_data = find_cnr_at_time(patient=self, dose=self.actual_dose, cnr_times=cnr_times)        
-            header_labels = ["Parameter Set", "CNR at 1 h PI", "CNR at 1.5 h PI", "CNR at 2 h PI", "CNR at 3 h PI", "CNR peak", "time (mins)"]
+            cnr_data = find_cnr_at_time(patient=self, dose=None, cnr_times=cnr_times) 
+            cnr_differences = check_agreement(patient=self)  
+
+            header_labels = ["Parameter Set", "CNR at 1 h PI", "CNR at 1.5 h PI", "CNR at 2 h PI", "CNR at 3 h PI", "CNR peak", "time (mins)", "CNR Difference Image 1", "CNR Difference Image 2", "CNR Difference Image 3", "CNR Difference Image 4"]
             index_array = np.arange(n_param_sets).reshape(-1, 1)
-            combined_data = np.hstack((index_array, cnr_data))
+            combined_data = np.hstack((index_array, cnr_data, cnr_differences))
 
             csv_file = f'{cnr_dir}/pat{self.patient_id}_{self.actual_dose}_MBq_CNR.csv'
             with open(csv_file, "w", newline='') as csvfile:

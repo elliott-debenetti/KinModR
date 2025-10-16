@@ -29,7 +29,10 @@ def calc_cnr(Cpet_t, Cpet_b, model_time_points, uniform_time_points, noise_fun):
 def find_cnr_at_time(patient, dose=None, cnr_times=None):
     from compartment_model import get_t_b_conc
 
-    current_AIF = patient.sim_AIFs[dose]
+    if dose is None:
+        current_AIF = patient.AIF
+    else:
+        current_AIF = patient.sim_AIFs[dose]
     params = patient.params
     model_time_points = patient.model_time_points
     uniform_time_points = patient.uniform_time_points
@@ -77,3 +80,53 @@ def find_cnr_at_time(patient, dose=None, cnr_times=None):
         cnr_data[i, len(cnr_times)+1] = peak_t_value
 
     return cnr_data
+
+def check_agreement(patient):
+    from compartment_model import get_t_b_conc
+
+    current_AIF = patient.AIF
+    params = patient.params
+    model_time_points = patient.model_time_points
+    uniform_time_points = patient.uniform_time_points
+    noise_fun = patient.noise_function
+    sample_time_points = patient.sample_time_points
+    sample_cnr = patient.sample_cnr
+    n_param_sets = len(patient.params)
+
+    # Initialize dictionaries for storing results
+    full_cnr = {}
+    cnr_data = np.zeros((n_param_sets, (len(sample_time_points)))) 
+        
+    # Initialize the CNR array for this dose
+    full_cnr = np.zeros((len(params), len(uniform_time_points)))
+    
+    # Calculate CNR for all parameter sets with this dose
+    for i, param_set in enumerate(params):
+        # Calculate tissue and background concentrations with the dose-specific AIF
+        Cpet_t, Cpet_b = get_t_b_conc(
+            params=param_set, 
+            AIF=current_AIF, 
+            model_t_points=model_time_points
+        )
+        
+        # Calculate CNR
+        full_cnr[i, :] = calc_cnr(
+            Cpet_t, 
+            Cpet_b, 
+            model_time_points, 
+            uniform_time_points, 
+            noise_fun
+        )
+    
+
+    for i in reversed(range(n_param_sets)):     
+        for j, times in enumerate(sample_time_points):
+            cnr_data[i, j] = np.interp(times, uniform_time_points, full_cnr[i, :])
+
+        # timecut_idx = (20 < uniform_time_points) & (uniform_time_points < sample_time_points.max())
+        # peak_index = np.argmax(full_cnr[i, :][timecut_idx])
+        # peak_t_value = uniform_time_points[timecut_idx][peak_index]
+        # peak_y_value = full_cnr[i, :][timecut_idx][peak_index]
+
+    differences = (sample_cnr - cnr_data)**2
+    return differences

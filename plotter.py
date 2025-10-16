@@ -198,8 +198,10 @@ def cnr(patient, mode=1, save_plot=False):
         
         label_added = False
 
+        plt.plot(sample_time_points / 60, sample_cnr, 's', color='black', label='Image CNR', markersize=6)
+        
+
         if mode == 1:
-            plt.plot(sample_time_points / 60, sample_cnr, 's', color='black', label='CNR Data', markersize=6)
             set = params[0]  # Get the first set of parameters
             Cpet_t, Cpet_b = get_t_b_conc(params=set, AIF=patient.AIF, model_t_points=model_time_points)
             cnr = calc_cnr(Cpet_t, Cpet_b, model_time_points, uniform_time_points, noise_fun)
@@ -217,6 +219,8 @@ def cnr(patient, mode=1, save_plot=False):
                         label_added = True            
                     else:
                         plt.plot(uniform_time_points / 60, cnr_array[i,:], color='slateblue', alpha=0.15, linewidth=2)
+
+            
 
             if cnr_array.shape[0] > 1:
                 cnr_mean = np.mean(cnr_array[1:], axis=0)
